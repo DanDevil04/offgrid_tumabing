@@ -3,6 +3,7 @@ import { postgresAdapter } from '@payloadcms/db-postgres'
 import { sqliteAdapter } from '@payloadcms/db-sqlite'
 import { mcpPlugin } from '@payloadcms/plugin-mcp'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
+import { s3Storage } from '@payloadcms/storage-s3'
 import { en as adminLanguage } from '@payloadcms/translations/languages/en'
 import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
@@ -21,6 +22,13 @@ import { SystemSettings } from './globals/SystemSettings'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
+
+const hasS3Config = Boolean(
+  process.env.S3_BUCKET &&
+    process.env.S3_ENDPOINT &&
+    process.env.S3_ACCESS_KEY_ID &&
+    process.env.S3_SECRET_ACCESS_KEY,
+)
 
 export default buildConfig({
   admin: {
@@ -88,4 +96,28 @@ export default buildConfig({
     defaultLocale: 'en',
   },
   plugins: [mcpPlugin({})],
+  storage: hasS3Config
+    ? [
+        s3Storage({
+          collections: {
+            media: {
+              prefix: 'media',
+            },
+            'payment-proofs': {
+              prefix: 'payment-proofs',
+            },
+          },
+          bucket: process.env.S3_BUCKET!,
+          config: {
+            endpoint: process.env.S3_ENDPOINT!,
+            region: process.env.S3_REGION || 'ap-northeast-2',
+            forcePathStyle: true,
+            credentials: {
+              accessKeyId: process.env.S3_ACCESS_KEY_ID!,
+              secretAccessKey: process.env.S3_SECRET_ACCESS_KEY!,
+            },
+          },
+        }),
+      ]
+    : [],
 })
