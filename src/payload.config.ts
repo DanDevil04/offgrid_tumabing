@@ -1,4 +1,5 @@
 import path from 'path'
+import { postgresAdapter } from '@payloadcms/db-postgres'
 import { sqliteAdapter } from '@payloadcms/db-sqlite'
 import { mcpPlugin } from '@payloadcms/plugin-mcp'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
@@ -45,11 +46,19 @@ export default buildConfig({
       titleSuffix: ' — OFFGRID Admin',
     },
   },
-  db: sqliteAdapter({
-    client: {
-      url: process.env.DATABASE_URL || 'file:./offgrid.db',
-    },
-  }),
+  db: process.env.DATABASE_URL?.startsWith('postgres')
+    ? postgresAdapter({
+        pool: {
+          connectionString: process.env.DATABASE_URL,
+          max: 10,
+        },
+        push: process.env.PAYLOAD_DB_PUSH === 'true',
+      })
+    : sqliteAdapter({
+        client: {
+          url: process.env.DATABASE_URL || 'file:./offgrid.db',
+        },
+      }),
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || 'offgrid-local-dev-secret-change-in-production',
   i18n: {
