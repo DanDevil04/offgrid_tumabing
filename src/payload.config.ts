@@ -60,6 +60,7 @@ export default buildConfig({
           connectionString: process.env.DATABASE_URL,
           max: 10,
         },
+        schemaName: 'offgrid',
         push: process.env.PAYLOAD_DB_PUSH === 'true',
       })
     : sqliteAdapter({
