@@ -1,0 +1,7 @@
+node_modules
+.next
+offgrid.db
+offgrid.db-*
+.env
+media
+next-env.d.ts

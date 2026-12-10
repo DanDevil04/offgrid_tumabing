@@ -1,0 +1,180 @@
+.logo {
+  color: #111;
+  font-family: Arial, sans-serif;
+  font-size: clamp(1.5rem, 3.5vw, 2.25rem);
+  font-weight: 900;
+  letter-spacing: -0.085em;
+  line-height: 0.9;
+}
+
+.scope {
+  width: 100%;
+  color: #111;
+}
+
+.scope h1 {
+  margin: 0.45rem 0 0.9rem;
+  font-family: Arial, sans-serif;
+  font-size: clamp(2rem, 4.5vw, 3.75rem);
+  font-weight: 900;
+  letter-spacing: -0.06em;
+  line-height: 0.92;
+  text-transform: uppercase;
+  overflow-wrap: break-word;
+}
+
+.scope > p:not(.eyebrow, .note) {
+  max-width: 30rem;
+  margin: 0;
+  color: rgb(17 17 17 / 62%);
+  font-size: 0.85rem;
+  line-height: 1.65;
+}
+
+.eyebrow,
+.note {
+  margin: 0;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  line-height: 1.6;
+  text-transform: uppercase;
+}
+
+.eyebrow {
+  color: rgb(17 17 17 / 48%);
+}
+
+.note {
+  color: rgb(17 17 17 / 52%);
+}
+
+.divider {
+  height: 1px;
+  margin: 1.5rem 0 1.15rem;
+  background: rgb(17 17 17 / 14%);
+}
+
+:global(.login):has(.scope) {
+  color-scheme: light;
+  --color-bg: #f2f0e8;
+  --color-text: #111;
+  --color-text-secondary: rgb(17 17 17 / 60%);
+  --color-bg-input: #fff;
+  --color-border: rgb(17 17 17 / 22%);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: stretch;
+  justify-content: stretch;
+  width: 100%;
+  min-height: 100vh;
+  padding: 0;
+  margin: 0;
+  background: #f2f0e8;
+  overflow-x: hidden;
+}
+
+:global(.login):has(.scope)::before {
+  position: relative;
+  inset: auto;
+  display: flex;
+  align-items: flex-end;
+  min-height: 100vh;
+  padding: clamp(2rem, 5vw, 4.5rem);
+  background:
+    linear-gradient(145deg, transparent 38%, rgb(255 255 255 / 7%) 38.2%, transparent 38.6%),
+    linear-gradient(25deg, #111 0 65%, #191919 65%);
+  color: rgb(255 255 255 / 82%);
+  content: 'INDEPENDENT  /  UNFILTERED  /  MANILA';
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  box-sizing: border-box;
+}
+
+:global(.login):has(.scope) :global(.template-minimal__wrap) {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  max-width: none;
+  min-height: 100vh;
+  margin: 0;
+  padding: clamp(2rem, 5vw, 5rem);
+  background: #f2f0e8;
+  box-sizing: border-box;
+}
+
+:global(.login):has(.scope) :global(.template-minimal__wrap) > * {
+  width: 100%;
+  max-width: 30rem;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+:global(.login):has(.scope) :global(.login__brand) {
+  justify-content: flex-start;
+  margin-bottom: clamp(1.75rem, 4vh, 3rem);
+}
+
+:global(.login):has(.scope) :global(.field-type) label {
+  color: #111;
+}
+
+:global(.login):has(.scope) :global(input:not([type='checkbox']):not([type='radio'])) {
+  background: #fff;
+  color: #111;
+  border: 1px solid rgb(17 17 17 / 22%);
+  border-radius: 0;
+}
+
+:global(.login):has(.scope) :global(input:not([type='checkbox']):not([type='radio']):focus) {
+  border-color: #111;
+  outline: none;
+}
+
+:global(.login):has(.scope) :global(.btn) {
+  width: 100%;
+  min-height: 3.1rem;
+  border-radius: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+:global(.login):has(.scope) :global(.btn--style-primary),
+:global(.login):has(.scope) :global(.btn--style-secondary) {
+  border-color: #111;
+  background: #111;
+  color: #fff;
+}
+
+:global(.login):has(.scope) :global(.forgot-password__back),
+:global(.login):has(.scope) a {
+  color: #111;
+}
+
+@media (max-width: 960px) {
+  :global(.login):has(.scope) {
+    grid-template-columns: 1fr;
+    align-content: start;
+  }
+
+  :global(.login):has(.scope)::before {
+    min-height: 8.5rem;
+    padding: 1.5rem 1.25rem;
+    font-size: 0.58rem;
+    letter-spacing: 0.22em;
+  }
+
+  :global(.login):has(.scope) :global(.template-minimal__wrap) {
+    min-height: auto;
+    padding: 2rem 1.25rem 3rem;
+  }
+
+  :global(.login):has(.scope) :global(.login__brand) {
+    margin-bottom: 1.75rem;
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "title": "OFFGRID — Find Your Own Way",
+  "description": "Independent Philippine streetwear for those who choose their own route.",
+  "language": "en",
+  "robots": {
+    "index": true
+  },
+  "accessibility": {
+    "addBypassLinks": true
+  }
+}
