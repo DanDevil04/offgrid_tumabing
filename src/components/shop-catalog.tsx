@@ -1,41 +1,102 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { categorySlug, type StoreProduct } from '@/lib/store-types'
+import {
+  categoryName,
+  categorySlug,
+  type StoreCategory,
+  type StoreProduct,
+} from '@/lib/store-types'
 import { ProductCard } from '@/components/product-card'
 import { Icon } from '@/components/icons'
 
-const categories = [
-  ['all', 'All'],
-  ['t-shirts', 'T-Shirts'],
-  ['oversized-shirts', 'Oversized Shirts'],
-  ['hoodies', 'Hoodies'],
-  ['pants', 'Pants'],
-  ['accessories', 'Accessories'],
-]
+const LEGACY_CATEGORY_ALIASES: Record<string, string> = {
+  't-shirts': 'tees',
+  'oversized-shirts': 'tees',
+  pants: 'bottoms',
+}
+
+function normalizeRequestedCategory(slug: string, validSlugs: Set<string>): string {
+  const mapped = LEGACY_CATEGORY_ALIASES[slug] ?? slug
+  if (mapped === 'all' || validSlugs.has(mapped)) return mapped
+  return 'all'
+}
 
 export function ShopCatalog({
   products,
+  categories: dbCategories = [],
   initialCategory = 'all',
   initialSort = 'newest',
 }: {
   products: StoreProduct[]
+  categories?: StoreCategory[]
   initialCategory?: string
   initialSort?: string
 }) {
-  const [category, setCategory] = useState(initialCategory)
+  const categoryOptions = useMemo(() => {
+    const counts = new Map<string, { label: string; count: number }>()
+    for (const product of products) {
+      const slug = categorySlug(product.category)
+      if (!slug) continue
+      const existing = counts.get(slug)
+      counts.set(slug, {
+        label: existing?.label ?? categoryName(product.category),
+        count: (existing?.count ?? 0) + 1,
+      })
+    }
+
+    const pills: Array<[string, string]> = [['all', 'All']]
+    const added = new Set<string>(['all'])
+
+    for (const cat of dbCategories) {
+      if (!cat.slug || added.has(cat.slug)) continue
+      if ((counts.get(cat.slug)?.count ?? 0) > 0) {
+        pills.push([cat.slug, cat.name])
+        added.add(cat.slug)
+      }
+    }
+
+    for (const [slug, info] of counts.entries()) {
+      if (!added.has(slug) && info.count > 0) {
+        pills.push([slug, info.label])
+        added.add(slug)
+      }
+    }
+
+    return pills
+  }, [products, dbCategories])
+
+  const validCategorySlugs = useMemo(
+    () => new Set(categoryOptions.map(([slug]) => slug)),
+    [categoryOptions],
+  )
+
+  const priceCeiling = useMemo(
+    () => Math.max(5000, ...products.map((product) => Math.ceil(product.price / 500) * 500)),
+    [products],
+  )
+
+  const [category, setCategory] = useState(() =>
+    normalizeRequestedCategory(initialCategory, validCategorySlugs),
+  )
   const [sort, setSort] = useState(initialSort)
   const [query, setQuery] = useState('')
   const [size, setSize] = useState('all')
-  const [maxPrice, setMaxPrice] = useState(5000)
+  const [maxPrice, setMaxPrice] = useState(priceCeiling)
+
+  useEffect(() => {
+    setMaxPrice((prev) => (prev < priceCeiling && prev === 5000 ? priceCeiling : prev))
+  }, [priceCeiling])
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     const requestedCategory = params.get('category')
     const requestedSort = params.get('sort')
-    if (requestedCategory) setCategory(requestedCategory)
+    if (requestedCategory) {
+      setCategory(normalizeRequestedCategory(requestedCategory, validCategorySlugs))
+    }
     if (requestedSort) setSort(requestedSort)
-  }, [])
+  }, [validCategorySlugs])
 
   const visible = useMemo(
     () =>
@@ -47,7 +108,8 @@ export function ShopCatalog({
             `${product.name} ${product.description}`.toLowerCase().includes(query.toLowerCase()),
         )
         .filter(
-          (product) => size === 'all' || product.variants.some((variant) => variant.size === size),
+          (product) =>
+            size === 'all' || (product.variants ?? []).some((variant) => variant.size === size),
         )
         .filter((product) => product.price <= maxPrice)
         .sort((a, b) =>
@@ -80,9 +142,10 @@ export function ShopCatalog({
       </div>
       <div className="sticky top-18 z-30 -mx-5 border-b border-black/10 bg-[#f7f7f3]/95 px-5 py-4 backdrop-blur md:mx-0 md:px-0">
         <div className="flex gap-2 overflow-x-auto pb-1">
-          {categories.map(([value, label]) => (
+          {categoryOptions.map(([value, label]) => (
             <button
               key={value}
+              type="button"
               onClick={() => setCategory(value)}
               className={`shrink-0 rounded-full border px-4 py-2 text-[10px] font-bold uppercase tracking-wider ${category === value ? 'border-black bg-black text-white' : 'border-black/15 hover:border-black'}`}
             >
@@ -126,7 +189,7 @@ export function ShopCatalog({
             <input
               type="range"
               min="500"
-              max="5000"
+              max={priceCeiling}
               step="100"
               value={maxPrice}
               onChange={(event) => setMaxPrice(Number(event.target.value))}
@@ -162,11 +225,12 @@ export function ShopCatalog({
               <div>
                 <p className="font-bold uppercase">No products found</p>
                 <button
+                  type="button"
                   onClick={() => {
                     setQuery('')
                     setCategory('all')
                     setSize('all')
-                    setMaxPrice(5000)
+                    setMaxPrice(priceCeiling)
                   }}
                   className="mt-3 border-b border-black text-xs font-bold uppercase"
                 >

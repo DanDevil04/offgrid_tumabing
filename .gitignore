@@ -1,7 +1,11 @@
 node_modules
 .next
 offgrid.db
-offgrid.db-*
+offgrid.db*
 .env
+.env*
+!.env.example
 media
 next-env.d.ts
+.vercel
+*.tsbuildinfo

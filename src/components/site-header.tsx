@@ -11,7 +11,7 @@ export function SiteHeader() {
   const links = [
     ['Shop', '/shop'],
     ['New', '/shop?sort=newest'],
-    ['Collections', '/shop?category=hoodies'],
+    ['Collections', '/shop?sort=popularity'],
     ['About', '/about'],
     ['Contact', '/contact'],
   ]

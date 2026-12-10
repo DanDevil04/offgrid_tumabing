@@ -1,3 +1,11 @@
+export type StoreCategory = {
+  id: string | number
+  name: string
+  slug: string
+  sortOrder?: number | null
+  active?: boolean | null
+}
+
 export type StoreProduct = {
   id: string
   name: string

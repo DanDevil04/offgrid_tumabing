@@ -58,7 +58,8 @@ export default buildConfig({
     ? postgresAdapter({
         pool: {
           connectionString: process.env.DATABASE_URL,
-          max: 10,
+          max: 3,
+          idleTimeoutMillis: 10000,
         },
         schemaName: 'offgrid',
         push: process.env.PAYLOAD_DB_PUSH === 'true',
