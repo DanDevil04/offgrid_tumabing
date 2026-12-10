@@ -26,7 +26,7 @@
     "@payloadcms/translations": "4.0.0-beta.12",
     "@payloadcms/ui": "4.0.0-beta.12",
     "@tailwindcss/postcss": "^4.1.0",
-    "graphql": "^17.1.0",
+    "graphql": "^16.8.1",
     "html-react-parser": "^5.2.0",
     "next": "^16.5.0",
     "payload": "4.0.0-beta.12",
