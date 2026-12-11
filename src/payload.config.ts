@@ -30,6 +30,19 @@ const hasS3Config = Boolean(
     process.env.S3_SECRET_ACCESS_KEY,
 )
 
+// Supavisor session connections are pinned to a backend. On Vercel, use
+// transaction pooling instead; preserve local and non-Supabase configurations.
+const isVercel = process.env.VERCEL === '1'
+function getDatabaseUrl(): string | undefined {
+  const value = process.env.DATABASE_URL
+  if (!isVercel || !value?.startsWith('postgres')) return value
+  const url = new URL(value)
+  if (url.hostname.endsWith('.pooler.supabase.com') && (!url.port || url.port === '5432')) {
+    url.port = '6543'
+  }
+  return url.toString()
+}
+
 export default buildConfig({
   admin: {
     user: Admins.slug,
@@ -57,12 +70,13 @@ export default buildConfig({
   db: process.env.DATABASE_URL?.startsWith('postgres')
     ? postgresAdapter({
         pool: {
-          connectionString: process.env.DATABASE_URL,
-          max: 3,
-          idleTimeoutMillis: 10000,
+          connectionString: getDatabaseUrl(),
+          max: isVercel ? 2 : 3,
+          idleTimeoutMillis: isVercel ? 5000 : 10000,
+          connectionTimeoutMillis: 15000,
         },
         schemaName: 'offgrid',
-        push: process.env.PAYLOAD_DB_PUSH === 'true',
+        push: !isVercel && process.env.PAYLOAD_DB_PUSH === 'true',
       })
     : sqliteAdapter({
         client: {
