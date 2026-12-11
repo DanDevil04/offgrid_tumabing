@@ -1,0 +1,6 @@
+# Catalog bulk import
+Open /admin-products as an admin or manager. Select a ZIP with a flat directory (no enclosing folder) containing products.json and unique JPEG/PNG/WebP files. Max 25 products; each image <=1.8 MB, archive <=60 MB. Manifest example:
+```json
+[{"name":"Example Jacket","sku":"OG-EXAMPLE-01","slug":"example-jacket","categorySlug":"outerwear","description":"Concept jacket; confirm specifications before listing.","price":3990,"color":"Black","colorHex":"#171717","sizes":["S","M","L","XL","XXL"],"studio":"example-studio.jpg","model":"example-model.jpg"}]
+```
+The browser extracts the ZIP without sending the whole archive to a serverless function. Each item is sent independently with its two photos, checked and re-encoded by Sharp, then created through Payload with access checks and S3 storage. Imported items start archived with zero inventory; review both photos and specifications, confirm real inventory, and activate in normal admin. Existing SKU/slug is skipped. Stops at the first error; retry skips already created products. Failed imports may leave unreferenced media (no automatic deletion). Never place passwords or unrelated files in ZIP. No seeds, migrations, or catalog overwrites.
