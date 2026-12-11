@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import BulkImport from './bulk-import'
 import { AdminPage, AdminStat } from '@/components/admin-page'
 import { requirePayloadAdmin } from '@/lib/admin-auth'
 
@@ -27,6 +28,7 @@ export default async function AdminProductsPage() {
         <AdminStat label="Active" value={String(active)} />
         <AdminStat label="Sold out" value={String(soldOut)} />
       </div>
+      <BulkImport />
       <div className="mt-5 overflow-x-auto bg-white p-5">
         <table className="w-full min-w-[760px] text-left text-xs">
           <thead className="border-y border-black/10 text-[9px] uppercase tracking-widest text-black/40">
