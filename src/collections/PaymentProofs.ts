@@ -17,6 +17,27 @@ export const PaymentProofs: CollectionConfig = {
     update: () => false,
     delete: adminsOnly,
   },
+  hooks: {
+    beforeOperation: [
+      ({ args, operation }) => {
+        // Vercel's filesystem is not persistent. Do not accept a payment
+        // proof unless its dedicated storage is configured.
+        if (process.env.VERCEL === '1' && operation === 'create') {
+          if (
+            !process.env.S3_BUCKET ||
+            !process.env.S3_ENDPOINT ||
+            !process.env.S3_ACCESS_KEY_ID ||
+            !process.env.S3_SECRET_ACCESS_KEY ||
+            !process.env.S3_PAYMENT_PROOFS_BUCKET ||
+            process.env.S3_PAYMENT_PROOFS_BUCKET === process.env.S3_BUCKET
+          ) {
+            throw new Error('Payment proof storage is temporarily unavailable. Please contact the store.')
+          }
+        }
+        return args
+      },
+    ],
+  },
   fields: [
     {
       name: 'order',

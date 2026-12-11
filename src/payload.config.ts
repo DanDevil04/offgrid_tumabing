@@ -30,6 +30,24 @@ const hasS3Config = Boolean(
     process.env.S3_SECRET_ACCESS_KEY,
 )
 
+// Use a distinct private bucket for payment proofs. Never route them into
+// the storefront media bucket or disable Payload's read access checks.
+const hasProofStorage = Boolean(
+  hasS3Config &&
+    process.env.S3_PAYMENT_PROOFS_BUCKET &&
+    process.env.S3_PAYMENT_PROOFS_BUCKET !== process.env.S3_BUCKET,
+)
+
+const storageConfig = {
+  endpoint: process.env.S3_ENDPOINT,
+  region: process.env.S3_REGION || 'ap-northeast-2',
+  forcePathStyle: true,
+  credentials: {
+    accessKeyId: process.env.S3_ACCESS_KEY_ID || '',
+    secretAccessKey: process.env.S3_SECRET_ACCESS_KEY || '',
+  },
+}
+
 // Supavisor session connections are pinned to a backend. On Vercel, use
 // transaction pooling instead; preserve local and non-Supabase configurations.
 const isVercel = process.env.VERCEL === '1'
@@ -112,28 +130,28 @@ export default buildConfig({
     defaultLocale: 'en',
   },
   plugins: [mcpPlugin({})],
-  storage: hasS3Config
-    ? [
-        s3Storage({
-          collections: {
-            media: {
-              prefix: 'media',
+  storage: [
+    ...(hasS3Config
+      ? [
+          s3Storage({
+            collections: {
+              media: { prefix: 'media' },
             },
-            'payment-proofs': {
-              prefix: 'payment-proofs',
+            bucket: process.env.S3_BUCKET!,
+            config: storageConfig,
+          }),
+        ]
+      : []),
+    ...(hasProofStorage
+      ? [
+          s3Storage({
+            collections: {
+              'payment-proofs': { prefix: 'payment-proofs' },
             },
-          },
-          bucket: process.env.S3_BUCKET!,
-          config: {
-            endpoint: process.env.S3_ENDPOINT!,
-            region: process.env.S3_REGION || 'ap-northeast-2',
-            forcePathStyle: true,
-            credentials: {
-              accessKeyId: process.env.S3_ACCESS_KEY_ID!,
-              secretAccessKey: process.env.S3_SECRET_ACCESS_KEY!,
-            },
-          },
-        }),
-      ]
-    : [],
+            bucket: process.env.S3_PAYMENT_PROOFS_BUCKET!,
+            config: storageConfig,
+          }),
+        ]
+      : []),
+  ],
 })
