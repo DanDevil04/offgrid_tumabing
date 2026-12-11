@@ -3,7 +3,8 @@ import { AdminShell } from '@/components/admin-shell'
 import { requirePayloadAdmin } from '@/lib/admin-auth'
 import { getSalesDate, isDemoOrder, isRevenueOrder } from '@/lib/sales-analytics'
 
-export default async function AdminDashboardPage() {
+export default async function AdminDashboardPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
+  const { year } = await searchParams
   const session = await requirePayloadAdmin()
   const [products, orders, customers] = await Promise.all([
     session.payload.find({
@@ -27,6 +28,33 @@ export default async function AdminDashboardPage() {
       user: session.user,
     }),
   ])
+  const demoHistory = orders.docs.filter(isDemoOrder)
+  const monthFormatter = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit' })
+  const monthKey = (order: Parameters<typeof getSalesDate>[0]) => {
+    const parts = monthFormatter.formatToParts(getSalesDate(order))
+    return parts.find((part) => part.type === 'year')?.value + '-' + parts.find((part) => part.type === 'month')?.value
+  }
+  const years = [...new Set(demoHistory.map((order) => monthKey(order).slice(0, 4)))].sort()
+  const selectedYear = year && years.includes(year) ? year : ''
+  const selectedHistory = demoHistory.filter((order) => !selectedYear || monthKey(order).startsWith(selectedYear))
+  const periods = selectedYear
+    ? Array.from({ length: 12 }, (_, i) => selectedYear + '-' + String(i + 1).padStart(2, '0'))
+    : years
+  const historyChart = periods.map((period) => {
+    const rows = selectedHistory.filter((order) => monthKey(order).startsWith(period))
+    return { period, count: rows.length, revenue: rows.filter(isRevenueOrder).reduce((sum, order) => sum + order.total, 0) }
+  })
+  const maxHistory = Math.max(1, ...historyChart.map((row) => row.count))
+  const maxRevenue = Math.max(1, ...historyChart.map((row) => row.revenue))
+  const selectedPaid = selectedHistory.filter(isRevenueOrder)
+  const selectedRevenue = selectedPaid.reduce((sum, order) => sum + order.total, 0)
+  const breakdown = (field: 'channel' | 'paymentMethod') =>
+    [...new Set(selectedHistory.map((order) => order[field]))].map((value) => ({
+      value, count: selectedHistory.filter((order) => order[field] === value).length,
+    })).sort((a, b) => b.count - a.count)
+  const best = new Map<string, number>()
+  selectedPaid.forEach((order) => order.items.forEach((item) => best.set(item.name, (best.get(item.name) ?? 0) + item.quantity)))
+  const bestProducts = [...best.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5)
   const paidOrders = orders.docs.filter(isRevenueOrder)
   const realOrders = paidOrders.filter((order) => !isDemoOrder(order))
   const demoOrders = paidOrders.filter(isDemoOrder)
@@ -35,17 +63,17 @@ export default async function AdminDashboardPage() {
   const lowStock = products.docs.filter((product) =>
     (product.variants ?? []).some((variant) => variant.onlineStock + variant.storeStock < 5),
   )
-  const onlineRevenue = paidOrders
+  const onlineRevenue = realOrders
     .filter((order) => order.channel === 'online')
     .reduce((sum, order) => sum + order.total, 0)
-  const storeRevenue = paidOrders
+  const storeRevenue = realOrders
     .filter((order) => order.channel === 'physical-store')
     .reduce((sum, order) => sum + order.total, 0)
   const pendingPayments = orders.docs.filter(
-    (order) => order.paymentStatus === 'for-verification',
+    (order) => !isDemoOrder(order) && order.paymentStatus === 'for-verification',
   ).length
   const pendingCOD = orders.docs.filter(
-    (order) => order.paymentMethod === 'cod' && order.codStatus !== 'collected',
+    (order) => !isDemoOrder(order) && order.paymentMethod === 'cod' && order.codStatus !== 'collected',
   ).length
   const recentOrders = [...orders.docs].sort(
     (a, b) => getSalesDate(b).getTime() - getSalesDate(a).getTime(),
@@ -53,8 +81,8 @@ export default async function AdminDashboardPage() {
   const metrics = [
     ['Real revenue', `₱${realSales.toLocaleString('en-PH')}`, 'Verified actual sales'],
     ['Demo revenue', `₱${demoSales.toLocaleString('en-PH')}`, 'Sample data only'],
-    ['Online', `₱${onlineRevenue.toLocaleString('en-PH')}`, 'Real + demo'],
-    ['In-store', `₱${storeRevenue.toLocaleString('en-PH')}`, 'Real + demo'],
+    ['Online', `₱${onlineRevenue.toLocaleString('en-PH')}`, 'Real sales only'],
+    ['In-store', `₱${storeRevenue.toLocaleString('en-PH')}`, 'Real sales only'],
     ['Real sales', String(realOrders.length), 'Revenue transactions'],
     ['Demo sales', String(demoOrders.length), 'Clearly tagged samples'],
     ['Low stock', String(lowStock.length), 'Needs attention'],
@@ -118,6 +146,68 @@ export default async function AdminDashboardPage() {
               <p className="mt-2 text-[10px] text-black/40">{note}</p>
             </div>
           ))}
+        </section>
+        <section className="mb-5 bg-white p-5 md:p-7">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="text-lg font-black uppercase">Historical transactions</h2>
+              <p className="mt-1 text-xs text-black/60">Demo data only · not actual business revenue · Philippine time</p>
+            </div>
+            <nav aria-label="Historical year" className="flex flex-wrap gap-2">
+              {['', ...years].map((value) => (
+                <Link key={value || 'all'} href={value ? '/admin-dashboard?year=' + value : '/admin-dashboard'}
+                  aria-current={selectedYear === value ? 'page' : undefined}
+                  className={'px-4 py-2 text-xs font-bold ' + (selectedYear === value ? 'bg-black text-white' : 'border border-black/20')}>
+                  {value || 'All years'}
+                </Link>
+              ))}
+            </nav>
+          </div>
+          <div className="my-6 grid gap-4 sm:grid-cols-3">
+            <div><p className="text-xs text-black/60">All demo transactions</p><p className="text-3xl font-black">{selectedHistory.length.toLocaleString('en-PH')}</p></div>
+            <div><p className="text-xs text-black/60">Simulated paid transactions</p><p className="text-3xl font-black">{selectedPaid.length.toLocaleString('en-PH')}</p></div>
+            <div><p className="text-xs text-black/60">Simulated paid revenue</p><p className="text-3xl font-black">₱{selectedRevenue.toLocaleString('en-PH')}</p></div>
+          </div>
+          <div className="grid gap-6 xl:grid-cols-2">
+            {([{ title: 'Transaction volume', field: 'count', max: maxHistory }, { title: 'Simulated paid revenue', field: 'revenue', max: maxRevenue }] as const).map((graph) => (
+              <div key={graph.field} className="overflow-x-auto">
+                <h3 className="text-xs font-black uppercase">{graph.title}</h3>
+                <div className="mt-3 flex h-56 min-w-[420px] items-end gap-2 border-b border-black/10">
+                  {historyChart.map((row) => (
+                    <div key={row.period} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
+                      <span className="text-[10px] font-bold" title={row[graph.field].toLocaleString('en-PH')}>{graph.field === 'count' ? row.count : '₱' + new Intl.NumberFormat('en-PH', { notation: 'compact', maximumFractionDigits: 1 }).format(row.revenue)}</span>
+                      <div className="w-3/4 bg-black" style={{ height: (row[graph.field] / graph.max * 78) + '%' }} />
+                      <span className="text-[10px]">{selectedYear ? row.period.slice(5) : row.period}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+          {!historyChart.length && <p className="py-4 text-sm">No historical demo transactions yet.</p>}
+          <div className="mt-6 grid gap-5 lg:grid-cols-3">
+            {([{ title: 'Sales channels', rows: breakdown('channel') }, { title: 'Payment methods', rows: breakdown('paymentMethod') }]).map((group) => (
+              <div key={group.title}>
+                <h3 className="mb-3 text-xs font-black uppercase">{group.title}</h3>
+                {group.rows.map((row) => (
+                  <div key={row.value} className="mb-3">
+                    <div className="flex justify-between text-xs"><span>{row.value}</span><strong>{row.count}</strong></div>
+                    <div className="mt-1 h-2 bg-black/10"><div className="h-full bg-black" style={{ width: (row.count / Math.max(1, selectedHistory.length) * 100) + '%' }} /></div>
+                  </div>
+                ))}
+              </div>
+            ))}
+            <div><h3 className="mb-3 text-xs font-black uppercase">Best sellers · simulated paid units</h3>
+              {bestProducts.map(([name, quantity]) => <div key={name} className="flex justify-between gap-3 border-b border-black/10 py-2 text-xs"><span>{name}</span><strong>{quantity}</strong></div>)}
+            </div>
+          </div>
+          <div className="mt-5 overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead><tr className="border-b border-black/10"><th className="py-2">Period</th><th>Transactions</th><th className="text-right">Simulated paid revenue</th></tr></thead>
+              <tbody>{historyChart.map((row) => <tr key={row.period} className="border-b border-black/10"><td className="py-2">{row.period}</td><td>{row.count}</td><td className="text-right">₱{row.revenue.toLocaleString('en-PH')}</td></tr>)}</tbody>
+            </table>
+          </div>
+          <Link href="/admin-transactions?source=demo" className="mt-5 inline-block border border-black px-4 py-2 text-xs font-bold uppercase">View demo transactions</Link>
         </section>
         <div className="grid gap-5 xl:grid-cols-[1.5fr_1fr]">
           <section className="bg-white p-5 md:p-7">
