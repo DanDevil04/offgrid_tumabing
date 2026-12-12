@@ -16,6 +16,14 @@ const links = [
   ['Settings', '/admin-settings'],
 ]
 
+const groups = [
+  { label: 'Workspace', entries: links.slice(0, 1) },
+  { label: 'Catalog & stock', entries: links.slice(1, 4) },
+  { label: 'Commerce', entries: links.slice(4, 9) },
+  { label: 'Analytics', entries: links.slice(9, 11) },
+  { label: 'Administration', entries: links.slice(11) },
+]
+
 export function AdminShell({
   children,
   active = 'Overview',
@@ -40,17 +48,17 @@ export function AdminShell({
             <Link href="/admin/logout">Sign out</Link>
           </div>
         </div>
-        <nav aria-label="Operations navigation" className="mt-8 hidden gap-1 lg:grid">
-          {links.map(([label, href]) => (
+        <nav aria-label="Operations navigation" className="mt-5 hidden gap-1 lg:grid">
+          {groups.map(group => <div key={group.label} className="grid gap-0.5"><p className="og-nav-heading">{group.label}</p>{group.entries.map(([label, href]) => (
             <Link
               key={label}
               href={href}
               aria-current={active === label ? 'page' : undefined}
-              className={`og-nav-link px-4 py-3 text-xs font-semibold ${active === label ? 'bg-white text-black' : 'text-white/65 hover:text-white'}`}
+              className={`og-nav-link px-3 py-2.5 text-xs font-semibold ${active === label ? 'bg-white text-black' : 'text-white/65 hover:text-white'}`}
             >
               {label}
             </Link>
-          ))}
+          ))}</div>)}
         </nav>
         <nav aria-label="Mobile operations navigation" className="mt-6 flex gap-2 overflow-x-auto pb-1 lg:hidden">
           {links.map(([label, href]) => (
