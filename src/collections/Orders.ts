@@ -1,6 +1,6 @@
-import type { Access, CollectionConfig } from 'payload'
+import type { Access, AccessResult, CollectionConfig } from 'payload'
 
-const ownOrders: Access = ({ req }) => {
+const ownOrders: Access = ({ req }): AccessResult => {
   if (req.user?.collection === 'admins') {
     if (req.user.role === 'staff') return { and: [{ channel: { equals: 'physical-store' } }, { isDemo: { not_equals: true } }] }
     return true
