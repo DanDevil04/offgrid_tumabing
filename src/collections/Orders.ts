@@ -1,13 +1,17 @@
 import type { Access, CollectionConfig } from 'payload'
 
 const ownOrders: Access = ({ req }) => {
-  if (req.user?.collection === 'admins') return true
+  if (req.user?.collection === 'admins') {
+    if (req.user.role === 'staff') return { and: [{ channel: { equals: 'physical-store' } }, { isDemo: { not_equals: true } }] }
+    return true
+  }
   if (req.user?.collection !== 'users') return false
   return { customer: { equals: req.user.id } }
 }
 
 const adminsOnly = ({ req }: { req: { user?: { collection?: string } | null } }) =>
   req.user?.collection === 'admins'
+const managementOnly: Access = ({ req }) => req.user?.collection === 'admins' && req.user.role !== 'staff'
 const adminsOrTrustedProof = ({
   req,
 }: {
@@ -15,7 +19,7 @@ const adminsOrTrustedProof = ({
     user?: { collection?: string } | null
     context: Record<string, unknown>
   }
-}) => req.user?.collection === 'admins' || req.context.trustedPaymentProofUpload === true
+}) => (req.user?.collection === 'admins' && (req.user as { role?: string }).role !== 'staff') || req.context.trustedPaymentProofUpload === true
 
 const manualPaymentMethods = ['gcash', 'maya']
 
@@ -30,7 +34,7 @@ export const Orders: CollectionConfig = {
     create: ({ req }) => req.context.trustedOrderCreation === true,
     read: ownOrders,
     update: adminsOrTrustedProof,
-    delete: adminsOnly,
+    delete: managementOnly,
   },
   hooks: {
     beforeValidate: [

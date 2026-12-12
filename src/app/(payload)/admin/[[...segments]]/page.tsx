@@ -1,5 +1,7 @@
 /* THIS FILE WAS GENERATED AUTOMATICALLY BY PAYLOAD. MODIFY AT YOUR OWN RISK. */
 import type { Metadata } from 'next'
+import { redirect } from 'next/navigation'
+import { getPayloadAdmin } from '@/lib/admin-auth'
 
 import config from '@payload-config'
 import { RootPage, generatePageMetadata } from '@payloadcms/next/views'
@@ -17,7 +19,10 @@ type Args = {
 export const generateMetadata = ({ params, searchParams }: Args): Promise<Metadata> =>
   generatePageMetadata({ config, params, searchParams })
 
-const Page = ({ params, searchParams }: Args) =>
-  RootPage({ config, params, searchParams, importMap })
+const Page = async ({ params, searchParams }: Args) => {
+  const session = await getPayloadAdmin()
+  if (session?.user.role === 'staff') redirect('/staff/dashboard')
+  return RootPage({ config, params, searchParams, importMap })
+}
 
 export default Page

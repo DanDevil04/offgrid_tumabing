@@ -11,6 +11,7 @@ export async function recordPosSale(input: {
   if (!session) return { success: false, error: 'Staff authentication required.' }
   if (
     !input.items.length ||
+    input.items.some((item) => !Number.isSafeInteger(item.quantity) || item.quantity < 1) ||
     input.paymentMethod !== 'cash'
   )
     return { success: false, error: 'Add items and select payment.' }
@@ -27,7 +28,7 @@ export async function recordPosSale(input: {
     const variant = (product.variants ?? []).find(
       (entry) => entry.size === requested.size && entry.color === requested.color,
     )
-    if (!variant || variant.storeStock < requested.quantity)
+    if (product.availability !== 'active' || !variant || variant.storeStock < requested.quantity)
       return { success: false, error: `Insufficient store stock for ${product.name}.` }
     subtotal += product.price * requested.quantity
     lines.push({

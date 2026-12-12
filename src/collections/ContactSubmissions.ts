@@ -1,7 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
-const isAdminUser = ({ req }: { req: { user?: { collection?: string } | null } }) =>
-  req.user?.collection === 'admins'
+const isAdminUser = ({ req }: { req: { user?: { collection?: string; role?: string | null } | null } }) =>
+  (req.user?.collection === 'admins' && req.user.role !== 'staff')
 
 export const ContactSubmissions: CollectionConfig = {
   slug: 'contact-submissions',

@@ -1,7 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
-const adminsOnly = ({ req }: { req: { user?: { collection?: string } | null } }) =>
-  req.user?.collection === 'admins'
+const adminsOnly = ({ req }: { req: { user?: { collection?: string; role?: string | null } | null } }) =>
+  (req.user?.collection === 'admins' && req.user.role !== 'staff')
 
 export const PaymentProofs: CollectionConfig = {
   slug: 'payment-proofs',
@@ -12,7 +12,7 @@ export const PaymentProofs: CollectionConfig = {
   },
   access: {
     create: ({ req }) =>
-      req.user?.collection === 'admins' || req.context.trustedPaymentProofUpload === true,
+      (req.user?.collection === 'admins' && req.user.role !== 'staff') || req.context.trustedPaymentProofUpload === true,
     read: adminsOnly,
     update: () => false,
     delete: adminsOnly,
