@@ -37,13 +37,13 @@ export default async function AdminTransactionsPage({
       active="Transactions"
       eyebrow="All sales channels"
       title="Sales transactions"
-      description="One transaction history for online orders and physical-store purchases, with demo data kept distinct."
+      description="Online and physical-store transaction history. Academic records are simulated; live records reflect system activity."
     >
       <div className="mb-5 flex flex-wrap gap-2">
         {[
           ['all', 'All'],
-          ['real', 'Real transactions'],
-          ['demo', 'Demo transactions'],
+          ['real', 'Live transactions'],
+          ['demo', 'Historical transactions'],
         ].map(([value, label]) => (
           <Link
             key={value}
@@ -57,13 +57,13 @@ export default async function AdminTransactionsPage({
         ))}
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
-        <AdminStat label="Revenue transactions" value={String(valid.length)} />
+        <AdminStat label="Paid transactions" value={String(valid.length)} />
         <AdminStat
-          label="Online revenue"
+          label={selectedSource === 'real' ? 'Live online revenue' : selectedSource === 'demo' ? 'Historical online revenue' : 'Combined online total'}
           value={`₱${online.reduce((sum, order) => sum + order.total, 0).toLocaleString('en-PH')}`}
         />
         <AdminStat
-          label="Store revenue"
+          label={selectedSource === 'real' ? 'Live store revenue' : selectedSource === 'demo' ? 'Historical store revenue' : 'Combined store total'}
           value={`₱${store.reduce((sum, order) => sum + order.total, 0).toLocaleString('en-PH')}`}
         />
       </div>
@@ -90,6 +90,7 @@ export default async function AdminTransactionsPage({
                   {getSalesDate(order).toLocaleString('en-PH', {
                     dateStyle: 'medium',
                     timeStyle: 'short',
+                    timeZone: 'Asia/Manila',
                   })}
                 </td>
                 <td className="capitalize">{order.channel.replace('-', ' ')}</td>
@@ -101,13 +102,15 @@ export default async function AdminTransactionsPage({
                       isDemoOrder(order) ? 'bg-[#e8e6dc]' : 'bg-black text-white'
                     }`}
                   >
-                    {isDemoOrder(order) ? 'Demo' : 'Real'}
+                    {isDemoOrder(order) ? 'Academic' : 'Live'}
                   </span>
                 </td>
                 <td className="uppercase">{order.paymentStatus ?? 'pending'}</td>
                 <td className="font-bold">₱{order.total.toLocaleString('en-PH')}</td>
                 <td className="text-right">
-                  {canIssueReceipt(order) ? (
+                  {isDemoOrder(order) ? (
+                    <span className="text-black/50">Academic record</span>
+                  ) : canIssueReceipt(order) ? (
                     <Link
                       href={
                         order.channel === 'physical-store'

@@ -24,8 +24,8 @@ export function AdminShell({
   active?: string
 }) {
   return (
-    <div className="min-h-screen bg-[#f1f1ed] lg:grid lg:grid-cols-[230px_1fr]">
-      <aside className="border-b border-black/10 bg-[#111] p-6 text-white lg:min-h-screen lg:border-b-0">
+    <div className="og-admin min-h-screen bg-[#f3f4f1] lg:grid lg:grid-cols-[250px_minmax(0,1fr)]">
+      <aside className="og-admin-sidebar border-b border-white/10 bg-[#111] p-5 text-white lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:border-b-0">
         <div className="flex items-end justify-between lg:block">
           <div>
             <Link href="/admin-dashboard" className="text-2xl font-black tracking-[-.08em]">
@@ -35,35 +35,37 @@ export function AdminShell({
               Operations console
             </p>
           </div>
-          <div className="flex gap-4 text-[9px] font-bold uppercase tracking-widest text-white/50">
+          <div className="mt-4 flex gap-4 text-[10px] font-bold uppercase tracking-widest text-white/65">
             <Link href="/">View store</Link>
             <Link href="/admin/logout">Sign out</Link>
           </div>
         </div>
-        <nav className="mt-8 hidden gap-1 lg:grid">
+        <nav aria-label="Operations navigation" className="mt-8 hidden gap-1 lg:grid">
           {links.map(([label, href]) => (
             <Link
               key={label}
               href={href}
-              className={`px-3 py-3 text-xs font-semibold ${active === label ? 'bg-white text-black' : 'text-white/55 hover:text-white'}`}
+              aria-current={active === label ? 'page' : undefined}
+              className={`og-nav-link px-4 py-3 text-xs font-semibold ${active === label ? 'bg-white text-black' : 'text-white/65 hover:text-white'}`}
             >
               {label}
             </Link>
           ))}
         </nav>
-        <nav className="mt-6 flex gap-2 overflow-x-auto pb-1 lg:hidden">
+        <nav aria-label="Mobile operations navigation" className="mt-6 flex gap-2 overflow-x-auto pb-1 lg:hidden">
           {links.map(([label, href]) => (
             <Link
               key={label}
               href={href}
-              className={`shrink-0 px-3 py-2 text-[10px] font-bold ${active === label ? 'bg-white text-black' : 'bg-white/5 text-white/60'}`}
+              aria-current={active === label ? 'page' : undefined}
+              className={`og-nav-link shrink-0 px-3 py-2 text-[10px] font-bold ${active === label ? 'bg-white text-black' : 'bg-white/5 text-white/60'}`}
             >
               {label}
             </Link>
           ))}
         </nav>
       </aside>
-      <div className="min-w-0">{children}</div>
+      <div className="min-w-0"><div className="og-admin-topbar"><span>OFFGRID / Operations</span><span>{active}</span></div>{children}</div>
     </div>
   )
 }

@@ -19,7 +19,7 @@ export default async function SalesReportsPage() {
   const day = 24 * 60 * 60 * 1000
   const revenueSince = (ordersToTotal: typeof valid, days: number) =>
     ordersToTotal
-      .filter((order) => now - getSalesDate(order).getTime() <= days * day)
+      .filter((order) => getSalesDate(order).getTime() <= now && now - getSalesDate(order).getTime() <= days * day)
       .reduce((sum, order) => sum + order.total, 0)
   const bestSellers = (ordersToTotal: typeof valid) => {
     const itemSales = new Map<string, { name: string; quantity: number; revenue: number }>()
@@ -34,26 +34,27 @@ export default async function SalesReportsPage() {
     return [...itemSales.values()].sort((a, b) => b.quantity - a.quantity).slice(0, 10)
   }
   const groups = [
-    { label: 'Real', note: 'Verified actual transactions', orders: real, best: bestSellers(real) },
-    { label: 'Demo', note: 'Sample transactions only', orders: demo, best: bestSellers(demo) },
+    { label: 'Live', note: 'Paid live orders', orders: real, best: bestSellers(real) },
+    { label: 'Historical', note: 'Academic scenario · simulated historical transactions', orders: demo, best: bestSellers(demo) },
   ]
   return (
     <AdminPage
       active="Sales Reports"
       eyebrow="Performance analytics"
       title="Sales reports"
-      description="Paid and collected revenue across both channels, with real and demo performance separated."
+      description="Paid revenue across both channels. Historical figures represent the academic scenario; live orders are reported separately."
     >
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {groups.flatMap((group) =>
-          [1, 7, 30].map((days) => (
+        {[1, 7, 30].map((days) => (
             <AdminStat
-              key={`${group.label}-${days}`}
-              label={`${group.label} · ${days === 1 ? 'Today' : `Last ${days} days`}`}
-              value={`₱${revenueSince(group.orders, days).toLocaleString('en-PH')}`}
+              key={`live-${days}`}
+              label={`Live · Last ${days === 1 ? '24 hours' : `${days} days`}`}
+              value={`₱${revenueSince(real, days).toLocaleString('en-PH')}`}
             />
-          )),
-        )}
+          ))}
+        <AdminStat label="Historical revenue" value={`₱${demo.reduce((sum, order) => sum + order.total, 0).toLocaleString('en-PH')}`} note="Academic scenario · all years" />
+        <AdminStat label="Historical paid orders" value={String(demo.length)} />
+        <AdminStat label="Historical average order" value={`₱${(demo.length ? demo.reduce((sum, order) => sum + order.total, 0) / demo.length : 0).toLocaleString('en-PH', { maximumFractionDigits: 2 })}`} />
       </div>
       <div className="mt-5 grid gap-5 xl:grid-cols-2">
         {groups.map((group) => (
@@ -80,7 +81,7 @@ export default async function SalesReportsPage() {
               </div>
             ) : (
               <p className="py-12 text-center text-xs text-black/40">
-                No {group.label.toLowerCase()} revenue transactions yet.
+                No {group.label.toLowerCase()} paid transactions yet.
               </p>
             )}
           </section>

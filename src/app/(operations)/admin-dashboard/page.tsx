@@ -79,12 +79,12 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
     (a, b) => getSalesDate(b).getTime() - getSalesDate(a).getTime(),
   )
   const metrics = [
-    ['Real revenue', `₱${realSales.toLocaleString('en-PH')}`, 'Verified actual sales'],
-    ['Demo revenue', `₱${demoSales.toLocaleString('en-PH')}`, 'Sample data only'],
-    ['Online', `₱${onlineRevenue.toLocaleString('en-PH')}`, 'Real sales only'],
-    ['In-store', `₱${storeRevenue.toLocaleString('en-PH')}`, 'Real sales only'],
-    ['Real sales', String(realOrders.length), 'Revenue transactions'],
-    ['Demo sales', String(demoOrders.length), 'Clearly tagged samples'],
+    ['Live revenue', `₱${realSales.toLocaleString('en-PH')}`, 'Paid live orders'],
+    ['Historical revenue', `₱${demoSales.toLocaleString('en-PH')}`, 'Academic scenario · 2023–2025'],
+    ['Online', `₱${onlineRevenue.toLocaleString('en-PH')}`, 'Live orders only'],
+    ['In-store', `₱${storeRevenue.toLocaleString('en-PH')}`, 'Live orders only'],
+    ['Live sales', String(realOrders.length), 'Revenue transactions'],
+    ['Historical sales', String(demoOrders.length), 'Academic scenario'],
     ['Low stock', String(lowStock.length), 'Needs attention'],
     ['Payment queue', String(pendingPayments), 'Awaiting verification'],
     ['COD open', String(pendingCOD), 'Awaiting collection'],
@@ -113,13 +113,14 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
   const chartMax = Math.max(...chart.flatMap((item) => [item.real, item.demo]), 1)
   return (
     <AdminShell>
-      <main className="p-5 md:p-8">
+      <main className="og-admin-main p-5 md:p-8">
         <header className="flex flex-col justify-between gap-5 border-b border-black/10 pb-7 sm:flex-row sm:items-end">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[.25em] text-black/40">
               Business overview
             </p>
-            <h1 className="mt-2 text-4xl font-black uppercase tracking-[-.055em]">Good morning.</h1>
+            <h1 className="mt-2 text-4xl font-black uppercase tracking-[-.055em]">Business overview.</h1>
+            <p className="mt-3 text-sm text-black/60">Sales, inventory and store operations in one workspace.</p>
           </div>
           <div className="flex gap-2">
             <Link
@@ -136,13 +137,13 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
             </Link>
           </div>
         </header>
-        <section className="grid gap-3 py-7 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-9">
+        <section className="grid gap-4 py-7 sm:grid-cols-2 xl:grid-cols-3">
           {metrics.map(([label, value, note]) => (
-            <div key={label} className="bg-white p-5">
+            <div key={label} className="og-kpi bg-white p-5">
               <p className="text-[9px] font-bold uppercase tracking-widest text-black/40">
                 {label}
               </p>
-              <p className="mt-4 text-3xl font-black tracking-[-.04em]">{value}</p>
+              <p className="mt-4 text-3xl font-black tracking-[-.04em] tabular-nums break-words">{value}</p>
               <p className="mt-2 text-[10px] text-black/40">{note}</p>
             </div>
           ))}
@@ -151,7 +152,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h2 className="text-lg font-black uppercase">Historical transactions</h2>
-              <p className="mt-1 text-xs text-black/60">Demo data only · not actual business revenue · Philippine time</p>
+              <p className="mt-1 text-xs text-black/60">Academic scenario · simulated historical transactions, not actual receipts · Philippine time</p>
             </div>
             <nav aria-label="Historical year" className="flex flex-wrap gap-2">
               {['', ...years].map((value) => (
@@ -164,19 +165,19 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
             </nav>
           </div>
           <div className="my-6 grid gap-4 sm:grid-cols-3">
-            <div><p className="text-xs text-black/60">All demo transactions</p><p className="text-3xl font-black">{selectedHistory.length.toLocaleString('en-PH')}</p></div>
-            <div><p className="text-xs text-black/60">Simulated paid transactions</p><p className="text-3xl font-black">{selectedPaid.length.toLocaleString('en-PH')}</p></div>
-            <div><p className="text-xs text-black/60">Simulated paid revenue</p><p className="text-3xl font-black">₱{selectedRevenue.toLocaleString('en-PH')}</p></div>
+            <div><p className="text-xs text-black/60">Total transactions</p><p className="text-3xl font-black">{selectedHistory.length.toLocaleString('en-PH')}</p></div>
+            <div><p className="text-xs text-black/60">Paid transactions</p><p className="text-3xl font-black">{selectedPaid.length.toLocaleString('en-PH')}</p></div>
+            <div><p className="text-xs text-black/60">Paid revenue</p><p className="text-3xl font-black">₱{selectedRevenue.toLocaleString('en-PH')}</p></div>
           </div>
           <div className="grid gap-6 xl:grid-cols-2">
-            {([{ title: 'Transaction volume', field: 'count', max: maxHistory }, { title: 'Simulated paid revenue', field: 'revenue', max: maxRevenue }] as const).map((graph) => (
+            {([{ title: 'Transaction volume', field: 'count', max: maxHistory }, { title: 'Paid revenue', field: 'revenue', max: maxRevenue }] as const).map((graph) => (
               <div key={graph.field} className="overflow-x-auto">
                 <h3 className="text-xs font-black uppercase">{graph.title}</h3>
                 <div className="mt-3 flex h-56 min-w-[420px] items-end gap-2 border-b border-black/10">
                   {historyChart.map((row) => (
                     <div key={row.period} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
                       <span className="text-[10px] font-bold" title={row[graph.field].toLocaleString('en-PH')}>{graph.field === 'count' ? row.count : '₱' + new Intl.NumberFormat('en-PH', { notation: 'compact', maximumFractionDigits: 1 }).format(row.revenue)}</span>
-                      <div className="w-3/4 bg-black" style={{ height: (row[graph.field] / graph.max * 78) + '%' }} />
+                      <div className="og-chart-bar w-3/4 bg-black" style={{ height: (row[graph.field] / graph.max * 78) + '%' }} />
                       <span className="text-[10px]">{selectedYear ? row.period.slice(5) : row.period}</span>
                     </div>
                   ))}
@@ -184,7 +185,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
               </div>
             ))}
           </div>
-          {!historyChart.length && <p className="py-4 text-sm">No historical demo transactions yet.</p>}
+          {!historyChart.length && <p className="py-4 text-sm">No historical transactions yet.</p>}
           <div className="mt-6 grid gap-5 lg:grid-cols-3">
             {([{ title: 'Sales channels', rows: breakdown('channel') }, { title: 'Payment methods', rows: breakdown('paymentMethod') }]).map((group) => (
               <div key={group.title}>
@@ -192,22 +193,22 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
                 {group.rows.map((row) => (
                   <div key={row.value} className="mb-3">
                     <div className="flex justify-between text-xs"><span>{row.value}</span><strong>{row.count}</strong></div>
-                    <div className="mt-1 h-2 bg-black/10"><div className="h-full bg-black" style={{ width: (row.count / Math.max(1, selectedHistory.length) * 100) + '%' }} /></div>
+                    <div className="mt-1 h-2 bg-black/10"><div className="og-chart-bar h-full bg-black" style={{ width: (row.count / Math.max(1, selectedHistory.length) * 100) + '%' }} /></div>
                   </div>
                 ))}
               </div>
             ))}
-            <div><h3 className="mb-3 text-xs font-black uppercase">Best sellers · simulated paid units</h3>
+            <div><h3 className="mb-3 text-xs font-black uppercase">Best sellers · paid units</h3>
               {bestProducts.map(([name, quantity]) => <div key={name} className="flex justify-between gap-3 border-b border-black/10 py-2 text-xs"><span>{name}</span><strong>{quantity}</strong></div>)}
             </div>
           </div>
           <div className="mt-5 overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead><tr className="border-b border-black/10"><th className="py-2">Period</th><th>Transactions</th><th className="text-right">Simulated paid revenue</th></tr></thead>
+              <thead><tr className="border-b border-black/10"><th className="py-2">Period</th><th>Transactions</th><th className="text-right">Paid revenue</th></tr></thead>
               <tbody>{historyChart.map((row) => <tr key={row.period} className="border-b border-black/10"><td className="py-2">{row.period}</td><td>{row.count}</td><td className="text-right">₱{row.revenue.toLocaleString('en-PH')}</td></tr>)}</tbody>
             </table>
           </div>
-          <Link href="/admin-transactions?source=demo" className="mt-5 inline-block border border-black px-4 py-2 text-xs font-bold uppercase">View demo transactions</Link>
+          <Link href="/admin-transactions?source=demo" className="mt-5 inline-block border border-black px-4 py-2 text-xs font-bold uppercase">View historical transactions</Link>
         </section>
         <div className="grid gap-5 xl:grid-cols-[1.5fr_1fr]">
           <section className="bg-white p-5 md:p-7">
@@ -218,10 +219,10 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
               </div>
               <div className="flex gap-4 text-[9px] font-bold uppercase tracking-widest">
                 <span className="flex items-center gap-1.5">
-                  <span className="h-2 w-2 bg-black" /> Real
+                  <span className="h-2 w-2 bg-black" /> Live
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="h-2 w-2 bg-[#bbb9ae]" /> Demo
+                  <span className="h-2 w-2 bg-[#bbb9ae]" /> Academic
                 </span>
               </div>
             </div>
@@ -230,14 +231,14 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
                 <div key={item.day} className="flex h-full flex-1 flex-col justify-end gap-2">
                   <div className="flex h-full items-end justify-center gap-1">
                     <div
-                      className="w-1/2 bg-black transition-all"
+                      className="og-chart-bar w-1/2 bg-black"
                       style={{ height: `${item.real ? Math.max(3, (item.real / chartMax) * 100) : 0}%` }}
-                      title={`Real: ₱${item.real.toLocaleString('en-PH')}`}
+                      title={`Live: ₱${item.real.toLocaleString('en-PH')}`}
                     />
                     <div
-                      className="w-1/2 bg-[#bbb9ae] transition-all"
+                      className="og-chart-bar w-1/2 bg-[#bbb9ae]"
                       style={{ height: `${item.demo ? Math.max(3, (item.demo / chartMax) * 100) : 0}%` }}
-                      title={`Demo: ₱${item.demo.toLocaleString('en-PH')}`}
+                      title={`Academic: ₱${item.demo.toLocaleString('en-PH')}`}
                     />
                   </div>
                   <span className="text-center text-[9px] font-bold text-black/40">{item.day}</span>
@@ -321,7 +322,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
                       {order.orderNumber}
                       {isDemoOrder(order) && (
                         <span className="ml-2 bg-[#e8e6dc] px-2 py-1 text-[8px] uppercase tracking-widest">
-                          Demo
+                          Academic
                         </span>
                       )}
                     </td>
