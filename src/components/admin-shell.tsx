@@ -1,4 +1,8 @@
+'use client'
+
 import Link from 'next/link'
+import { useState } from 'react'
+import { AdminGlyph } from '@/components/admin-glyph'
 
 const links = [
   ['Overview', '/admin-dashboard'],
@@ -31,11 +35,14 @@ export function AdminShell({
   children: React.ReactNode
   active?: string
 }) {
+  const [collapsed,setCollapsed]=useState(false)
+  const [mobileOpen,setMobileOpen]=useState(false)
   return (
-    <div className="og-admin min-h-screen bg-[#f3f4f1] lg:grid lg:grid-cols-[250px_minmax(0,1fr)]">
-      <aside className="og-admin-sidebar border-b border-white/10 bg-[#111] p-5 text-white lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:border-b-0">
-        <div className="flex items-end justify-between lg:block">
-          <div>
+    <div className={'og-admin og-bi-shell min-h-screen '+(collapsed?'og-shell-collapsed':'')}>
+      {mobileOpen&&<button aria-label="Close navigation" className="fixed inset-0 z-40 bg-black/40 lg:hidden" onClick={()=>setMobileOpen(false)}/>}
+      <aside className={'og-admin-sidebar og-bi-sidebar bg-[#0a0a0b] p-3 text-white '+(mobileOpen?'og-mobile-open':'')}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="og-brand">
             <Link href="/admin-dashboard" className="text-2xl font-black tracking-[-.08em]">
               OFFGRID
             </Link>
@@ -43,37 +50,26 @@ export function AdminShell({
               Operations console
             </p>
           </div>
-          <div className="mt-4 flex gap-4 text-[10px] font-bold uppercase tracking-widest text-white/65">
+          <button type="button" className="hidden lg:block rounded border border-white/20 px-2 py-1 text-xs" onClick={()=>setCollapsed(!collapsed)} aria-label={collapsed?'Expand sidebar':'Collapse sidebar'} aria-expanded={!collapsed}>{collapsed?'»':'«'}</button>
+          <div className="og-shell-actions mt-2 flex gap-3 text-[10px] font-bold uppercase tracking-widest text-white/65">
             <Link href="/">View store</Link>
             <Link href="/admin/logout">Sign out</Link>
           </div>
         </div>
-        <nav aria-label="Operations navigation" className="mt-5 hidden gap-1 lg:grid">
+        <nav aria-label="Operations navigation" className="mt-5 grid gap-1">
           {groups.map(group => <div key={group.label} className="grid gap-0.5"><p className="og-nav-heading">{group.label}</p>{group.entries.map(([label, href]) => (
             <Link
               key={label}
               href={href}
               aria-current={active === label ? 'page' : undefined}
-              className={`og-nav-link px-3 py-2.5 text-xs font-semibold ${active === label ? 'bg-white text-black' : 'text-white/65 hover:text-white'}`}
+              className={`og-nav-link flex items-center gap-2 px-3 py-2.5 text-xs font-semibold ${active === label ? 'bg-white text-black' : 'text-white/65 hover:text-white'}`}
             >
-              {label}
+              <AdminGlyph name={label}/><span className="og-nav-label">{label}</span>
             </Link>
           ))}</div>)}
         </nav>
-        <nav aria-label="Mobile operations navigation" className="mt-6 flex gap-2 overflow-x-auto pb-1 lg:hidden">
-          {links.map(([label, href]) => (
-            <Link
-              key={label}
-              href={href}
-              aria-current={active === label ? 'page' : undefined}
-              className={`og-nav-link shrink-0 px-3 py-2 text-[10px] font-bold ${active === label ? 'bg-white text-black' : 'bg-white/5 text-white/60'}`}
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
       </aside>
-      <div className="min-w-0"><div className="og-admin-topbar"><span>OFFGRID / Operations</span><span>{active}</span></div>{children}</div>
+      <div className="min-w-0"><div className="og-admin-topbar"><div className="flex items-center gap-3"><button type="button" aria-expanded={mobileOpen} aria-label="Open navigation" onClick={()=>setMobileOpen(true)} className="rounded border px-2 py-1 lg:hidden">☰</button><span>OFFGRID / Operations</span></div><span>{active}</span></div>{children}</div>
     </div>
   )
 }
