@@ -1,13 +1,18 @@
-import type { Access, CollectionConfig } from 'payload'
+import type { Access, AccessResult, CollectionConfig } from 'payload'
+import { sql } from '@payloadcms/db-postgres/drizzle'
 
-const ownOrders: Access = ({ req }) => {
-  if (req.user?.collection === 'admins') return true
+const ownOrders: Access = ({ req }): AccessResult => {
+  if (req.user?.collection === 'admins') {
+    if (req.user.role === 'staff') return { and: [{ channel: { equals: 'physical-store' } }, { isDemo: { not_equals: true } }] }
+    return true
+  }
   if (req.user?.collection !== 'users') return false
   return { customer: { equals: req.user.id } }
 }
 
 const adminsOnly = ({ req }: { req: { user?: { collection?: string } | null } }) =>
   req.user?.collection === 'admins'
+const managementOnly: Access = ({ req }) => req.user?.collection === 'admins' && req.user.role !== 'staff'
 const adminsOrTrustedProof = ({
   req,
 }: {
@@ -15,7 +20,7 @@ const adminsOrTrustedProof = ({
     user?: { collection?: string } | null
     context: Record<string, unknown>
   }
-}) => req.user?.collection === 'admins' || req.context.trustedPaymentProofUpload === true
+}) => (req.user?.collection === 'admins' && (req.user as { role?: string }).role !== 'staff') || req.context.trustedPaymentProofUpload === true
 
 const manualPaymentMethods = ['gcash', 'maya']
 
@@ -30,7 +35,7 @@ export const Orders: CollectionConfig = {
     create: ({ req }) => req.context.trustedOrderCreation === true,
     read: ownOrders,
     update: adminsOrTrustedProof,
-    delete: adminsOnly,
+    delete: managementOnly,
   },
   hooks: {
     beforeValidate: [
@@ -128,7 +133,28 @@ export const Orders: CollectionConfig = {
           requestedByProduct.set(productId, requested)
         }
 
-        for (const [productId, requested] of requestedByProduct) {
+        const sortedProductIds = [...requestedByProduct.keys()].sort()
+        const dbAdapter = req.payload.db as {
+          name?: string
+          sessions?: Record<string, { db?: { execute: (query: unknown) => Promise<unknown> } }>
+        }
+        const isPostgres = dbAdapter.name === 'postgres'
+        const txId = req.transactionID ? await req.transactionID : undefined
+        const txDb = isPostgres && txId ? dbAdapter.sessions?.[String(txId)]?.db : undefined
+
+        if (isPostgres && (!txDb || typeof txDb.execute !== 'function')) {
+          throw new Error(
+            'Active PostgreSQL transaction is required for inventory locking. Order aborted to protect stock integrity.',
+          )
+        }
+
+        for (const productId of sortedProductIds) {
+          if (txDb) {
+            await txDb.execute(
+              sql`SELECT pg_advisory_xact_lock(hashtext(${`offgrid:product:${productId}`}))`,
+            )
+          }
+          const requested = requestedByProduct.get(productId)!
           const product = await req.payload.findByID({
             collection: 'products',
             id: productId,
@@ -136,7 +162,18 @@ export const Orders: CollectionConfig = {
             overrideAccess: true,
             req,
           })
-          const variants = (product.variants ?? []).map((variant) => {
+          const existingVariants = product.variants ?? []
+          for (const item of requested) {
+            const exists = existingVariants.some(
+              (variant) => variant.size === item.size && variant.color === item.color,
+            )
+            if (!exists) {
+              throw new Error(
+                `Selected variant (${item.size} / ${item.color}) does not exist for ${product.name}.`,
+              )
+            }
+          }
+          const variants = existingVariants.map((variant) => {
             const quantity = requested
               .filter((item) => item.size === variant.size && item.color === variant.color)
               .reduce((sum, item) => sum + item.quantity, 0)
@@ -204,7 +241,7 @@ export const Orders: CollectionConfig = {
       hidden: true,
       access: {
         create: ({ req }) => req.context.trustedOrderCreation === true,
-        read: adminsOnly,
+        read: ({ req }) => req.user?.collection === 'admins' && req.user.role !== 'staff',
         update: () => false,
       },
     },

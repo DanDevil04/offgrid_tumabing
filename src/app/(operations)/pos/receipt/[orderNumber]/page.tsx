@@ -8,7 +8,7 @@ export default async function PosReceiptPage({
   params: Promise<{ orderNumber: string }>
 }) {
   const { orderNumber } = await params
-  const session = await requirePayloadAdmin()
+  const session = await requirePayloadAdmin(['admin', 'manager', 'staff'], '/staff/login')
   const result = await session.payload.find({
     collection: 'orders',
     overrideAccess: false,

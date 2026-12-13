@@ -1,7 +1,7 @@
 import type { Access, CollectionConfig } from 'payload'
 
 const isSelfOrAdmin: Access = ({ req }) => {
-  if (req.user?.collection === 'admins') return true
+  if ((req.user?.collection === 'admins' && req.user.role !== 'staff')) return true
   if (req.user?.collection !== 'users') return false
   return { id: { equals: req.user.id } }
 }
@@ -18,7 +18,7 @@ export const Users: CollectionConfig = {
     create: () => true,
     read: isSelfOrAdmin,
     update: isSelfOrAdmin,
-    delete: ({ req }) => req.user?.collection === 'admins',
+    delete: ({ req }) => (req.user?.collection === 'admins' && req.user.role !== 'staff'),
   },
   fields: [
     { name: 'name', type: 'text', required: true },
@@ -29,8 +29,8 @@ export const Users: CollectionConfig = {
       defaultValue: 'customer',
       options: ['customer', 'staff'],
       access: {
-        create: ({ req }) => req.user?.collection === 'admins',
-        update: ({ req }) => req.user?.collection === 'admins',
+        create: ({ req }) => (req.user?.collection === 'admins' && req.user.role !== 'staff'),
+        update: ({ req }) => (req.user?.collection === 'admins' && req.user.role !== 'staff'),
       },
       admin: { position: 'sidebar' },
     },

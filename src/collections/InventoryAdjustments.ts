@@ -1,7 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
-const adminsOnly = ({ req }: { req: { user?: { collection?: string } | null } }) =>
-  req.user?.collection === 'admins'
+const adminsOnly = ({ req }: { req: { user?: { collection?: string; role?: string | null } | null } }) =>
+  (req.user?.collection === 'admins' && req.user.role !== 'staff')
 
 export const InventoryAdjustments: CollectionConfig = {
   slug: 'inventory-adjustments',

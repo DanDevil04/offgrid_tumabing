@@ -14,6 +14,7 @@ const selfOrSuperAdmin: Access = ({ req }) => {
 export const Admins: CollectionConfig = {
   slug: 'admins',
   access: {
+    admin: ({ req }) => req.user?.collection === 'admins' && req.user.role !== 'staff',
     create: isSuperAdmin,
     delete: isSuperAdmin,
     read: selfOrSuperAdmin,
