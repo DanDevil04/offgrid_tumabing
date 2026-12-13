@@ -20,8 +20,11 @@ export const generateMetadata = ({ params, searchParams }: Args): Promise<Metada
   generatePageMetadata({ config, params, searchParams })
 
 const Page = async ({ params, searchParams }: Args) => {
+  const { segments = [] } = await params
+  if (segments[0] === 'logout') redirect('/admin-sign-out')
   const session = await getPayloadAdmin()
   if (session?.user.role === 'staff') redirect('/staff/dashboard')
+  if (session && (segments.length === 0 || segments[0] === 'login')) redirect('/admin-dashboard')
   return RootPage({ config, params, searchParams, importMap })
 }
 
