@@ -37,6 +37,25 @@ export function AdminShell({
 }) {
   const [collapsed,setCollapsed]=useState(false)
   const [mobileOpen,setMobileOpen]=useState(false)
+  const [signingOut, setSigningOut] = useState(false)
+  const [signOutError, setSignOutError] = useState(false)
+  async function signOut() {
+    if (signingOut) return
+    setSigningOut(true)
+    setSignOutError(false)
+    try {
+      const response = await fetch('/api/admins/logout?allSessions=false', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+      })
+      if (!response.ok) throw new Error('Sign out failed')
+      window.location.assign('/admin/login')
+    } catch {
+      setSignOutError(true)
+      setSigningOut(false)
+    }
+  }
   return (
     <div className={'og-admin og-bi-shell min-h-screen '+(collapsed?'og-shell-collapsed':'')}>
       {mobileOpen&&<button aria-label="Close navigation" className="fixed inset-0 z-40 bg-black/40 lg:hidden" onClick={()=>setMobileOpen(false)}/>}
@@ -53,7 +72,8 @@ export function AdminShell({
           <button type="button" className="hidden lg:block rounded border border-white/20 px-2 py-1 text-xs" onClick={()=>setCollapsed(!collapsed)} aria-label={collapsed?'Expand sidebar':'Collapse sidebar'} aria-expanded={!collapsed}>{collapsed?'»':'«'}</button>
           <div className="og-shell-actions mt-2 flex gap-3 text-[10px] font-bold uppercase tracking-widest text-white/65">
             <Link href="/">View store</Link>
-            <Link href="/admin/logout">Sign out</Link>
+            <button type="button" disabled={signingOut} onClick={signOut} className="hover:text-white disabled:opacity-50">{signingOut ? 'Signing out...' : 'Sign out'}</button>
+            {signOutError && <span role="alert" className="text-white/80">Unable to sign out. Try again.</span>}
           </div>
         </div>
         <nav aria-label="Operations navigation" className="mt-5 grid gap-1">
